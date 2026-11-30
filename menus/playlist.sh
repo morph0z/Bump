@@ -96,11 +96,13 @@ function playlist_selection_play {
                 break
             ;;
             's') 
-                if [[ $inc -eq $((${#playlist_songs}-1)) ]]; then
-                    inc=0
-                fi
                 kill -15 $SONG_PID
-
+                skip_forwards=true
+                break
+            ;;
+            'a') 
+                kill -15 $SONG_PID
+                skip_backwards=true
                 break
             ;;
         esac
@@ -128,30 +130,48 @@ function playlist_selection {
     num_playlist_songs=
 
 
-    echo "PLAYING: $playing"
+    echo "PLAYING!"
     echo " "
     echo "main menu: q"
     echo "skip song: s"
+    echo "back song: a"
     echo "pause/play song: p"
     echo "play new song: n"
     echo "-----------------------------------"
-
-    declare -i inc=0
-    for (( i=0; i<${#playlist_songs[@]}; i++ )); do
-        if [[ $quiting_playlists == false ]]; then
-            playlist_selection_play
-        else
-            break
-        fi
-        inc+=1
-    done
-
 
 }
 
 PLAYLISTS_LOCAL_TO_BUMP=( playlists/* )
 
 playlist_selection
+
+
+declare -i inc=0
+until  [[ inc<${#playlist_songs[@]} ]]; do
+    if [[ $quiting_playlists == false ]]; then
+        playlist_selection_play
+    else
+        break
+    fi
+    if [[ $skip_forwards == true ]]; then
+        inc+=1
+        skip_forwards=false
+
+        if [[ $inc -eq ${#playlist_songs[@]} ]]; then
+            inc=0
+        fi
+    fi
+
+    if [[ $skip_backwards == true && inc -ne 0 ]]; then
+        inc=$((inc-=1))
+        skip_backwards=false
+
+        if [[ $inc -eq 0 ]]; then
+            inc=${#playlist_songs[@]}
+        fi
+    fi
+
+done
 
 clear
 ./bump.sh
