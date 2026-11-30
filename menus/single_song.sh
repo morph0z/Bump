@@ -50,10 +50,6 @@ function select_option {
             ((idx++))
         done
 
-        if [[ -n $SONG_ARG_CHOOSE ]]; then
-            break
-        fi
-
         # user key control
         case `key_input` in
             enter) break;;
@@ -72,12 +68,15 @@ function select_option {
     return $selected
 }
 
+
 function song_selection {
+
     clear
 
-    echo " "
-    echo "-----------------------------------"
-    echo "Select song..."
+    #Song selection
+    echo -e " "
+    echo -e "\e[34m-----------------------------------"
+    echo -e "\e[34mSelect song...\e[0m"
     if [[ -z $SONG_ARG_CHOOSE ]]; then
         if [[ ${#FILES_LOCAL_TO_BUMP[@]} == 0 ]]; then
             echo "File not found!"
@@ -95,28 +94,31 @@ function song_selection {
     select_option "${options[@]}"
     choice=$?
 
-    echo "PLAYING: ${options[$choice]}"
-    echo " "
-    echo "main menu: q"
-    echo "pause/play song: p"
-    echo "play new song: n"
-    echo "-----------------------------------"
+    echo -e "\e[36mPLAYING: ${options[$choice]}"
+    echo -e " "
+    echo -e "main menu: q"
+    echo -e "pause/play song: p"
+    echo -e "play new song: n"
+    echo -e "\e[34m-----------------------------------\e[0m"
 
     play_audio "${options[$choice]}"
 }
 
+FILES_LOCAL_TO_BUMP=( playlists/*/*.@(mp3|mp4|wav|ogg|flac|opus) )
+
+song_selection
+
 while true; do
-    FILES_LOCAL_TO_BUMP=( playlists/*/*.@(mp3|mp4|wav|ogg|flac|opus) )
 
-    song_selection
-
+    #Keybinds
     read -sn 1 keybinds
+
     case "$keybinds" in
         'n')
             kill -15 $SONG_PID
             SONG_ARG_CHOOSE=''
             song_selection
-            ;;
+        ;;
         'p') 
             if [[ "$PAUSED" == false ]]; then
                 kill -20 "$SONG_PID"
@@ -125,17 +127,14 @@ while true; do
                 kill -18 "$SONG_PID"
                 PAUSED=false
             fi
-            ;;
+        ;;
         'q') 
             option=0
             echo ' quit' 
             kill -15 $SONG_PID
             SONG_ARG_CHOOSE=''
             clear
-            break
-            ;;
-        *)
-            continue
+            ./bump.sh
         ;;
     esac
 done 

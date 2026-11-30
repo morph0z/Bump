@@ -2,6 +2,8 @@
 
 clear
 
+procces_id=$!
+
 VERSION=1.0
 CREATOR='Jamal Awojide'
 TIME=$(date +"%H:%M")
@@ -10,8 +12,6 @@ shopt -s extglob
 
 #Playback variables -----------------------
 export PAUSED=false
-declare -i SONG_INDEX=0
-export SONG_INDEX
 declare -i SONG_PID
 export SONG_PID
 
@@ -68,41 +68,41 @@ function save_settings {
         echo $SFX_ENABLED >> saves/settings.txt
     fi
 }
-declare -g -a PLAYLISTS_LOCAL_TO_BUMP=( playlists/* )
 
 
 menu_display="
-^________________BUMP_______________^
-|                                   
-| ~Time: '$TIME'                    
-| ~Version: '$VERSION'              
-| ~By: '$CREATOR'                   
-|                                   
-|         ~ [1] Play Single Song    
-|         ~ [2] Play Playlist       
-|         ~ [3] Settings            
-|         ~ [4] Exit                
-\___________________________________/
+\e[34m^________________\e[36mBUMP\e[34m_______________^
+\e[34m|                                   
+\e[34m| \e[0m~Time: '$TIME'                    
+\e[34m| \e[0m~Version: '$VERSION'              
+\e[34m| \e[0m~By: '$CREATOR'                   
+\e[34m|                                   
+\e[34m|         \e[36m~ [1] Play Single Song    
+\e[34m|         \e[36m~ [2] Play Playlist       
+\e[34m|         \e[36m~ [3] Settings            
+\e[34m|         \e[36m~ [4] Exit                
+\e[34m\___________________________________/\e[0m
 "
 
 #main loop
-while true; do
-    clear
-    echo "$menu_display"
+#while true; do
+clear
+echo -e "$menu_display"
 
-    read -e -p "Select an option: " option
-    declare -i option=$option
+read -e -p "Select an option: " option
+declare -i option=$option
 
-    case $option in
-        1)menus/single_song.sh;;
-        2)menus/playlist.sh;;
-        3)menus/settings.sh;;
-        4)
-            play_sfx "sfx/CloseSnd"
-            save_settings
-            echo "Closing bump..."
-            break
-        ;;
-    esac
+case $option in
+    1)menus/single_song.sh;;
+    2)menus/playlist.sh;;
+    3)menus/settings.sh;;
+    4)
+        play_sfx "sfx/CloseSnd"
+        save_settings
+        echo "Closing bump..."
 
-done
+        kill $procces_id
+    ;;
+esac
+
+#done
