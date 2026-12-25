@@ -1,108 +1,169 @@
 #!/bin/bash
 
-clear
+Version=2.0.0
+Author='Jamal Awojide'
 
-procces_id=$!
 
-VERSION=1.0
-CREATOR='Jamal Awojide'
-TIME=$(date +"%H:%M")
+Color_Off='\033[0m'       # Text Reset
+UWhite='\033[4;37m'       # White
 
-shopt -s extglob
 
-#Playback variables -----------------------
-export PAUSED=false
-declare -i SONG_PID
-export SONG_PID
+#Playback settings
+#PAUSE_SAVE="paused.txt"
 
-#Settings values ----------------------------
-declare -i SONG_VOLUME=$2
-export SONG_VOLUME
-declare -i SFX_ENABLED
-export SFX_ENABLED
+PID_SAVE="cur_playing.txt"
+SONG_PID=
+#PAUSED=false
+SONG_VOLUME=100
+PLAY_LIST=()
 
-#Settings retrival and volume clamping ------------
-if [[ -e saves/settings.txt ]]; then
-    SONG_VOLUME=$(sed -n "1p" saves/settings.txt)
-    SFX_ENABLED=$(sed -n "2p" saves/settings.txt)
-else
-    SFX_ENABLED=1
-    if [[ -z $2 ]]; then
-        SONG_VOLUME=50
+
+print_help () {
+    proper_usage=$1
+
+    echo -e bump $Version: A light music player.
+    echo -e $Author "<I'm not putting my email here.>"
+    echo -e 
+    echo -e "$UWhite"Usage:"$Color_Off" bump '[ARGUMENTS]...'
+    echo -e 
+    echo -e "$UWhite"Arguments:"$Color_Off"
+    echo -e " -h"
+    echo -e "   Show this help information."
+    echo -e " -p <SONG PATH>"
+    echo -e "   Plays a song at the given path."
+    echo -e " -b <VOLUME>"
+    echo -e "   Sets the volume of the song."
+    echo -e "   Argument should be used before play otherwise volume won't be set."
+
+    if $proper_usage; then exit 0
+    else exit 1; fi
+}
+
+play_single () {
+    song_path=$1
+
+    if [[ -e $PID_SAVE ]]; then
+        SONG_PID=$(cat $PID_SAVE)
+        if ps -p $SONG_PID > /dev/null; then kill -15 $SONG_PID; fi
+        rm $PID_SAVE
     fi
 
-    if [[ $SONG_VOLUME -ge 100 ]]; then
-        SONG_VOLUME=100
-    elif [[ $SONG_VOLUME -le 0 ]]; then
-        SONG_VOLUME=0
-    fi
-fi
+    if [[ ! -e "$song_path" ]]; then error_msg_no_exit "$song_path is not a audio file"; return 1; fi
 
-play_audio () {
-    audio_file=$1
-    ffplay "$audio_file" -loglevel quiet -nostats -nodisp -autoexit -volume $SONG_VOLUME &
+    ffplay "$song_path" -loglevel quiet -nostats -autoexit -volume $SONG_VOLUME &
     SONG_PID=$!
-}
-play_sfx () {
-    audio_file_name=$1
-    if [[ $SFX_ENABLED == 1 ]]; then
-        ffplay "sfx/$audio_file.mp3" -loglevel quiet -nostats -nodisp -autoexit -volume $SONG_VOLUME &
-    fi
-}
-export -f play_audio
-export -f play_sfx
 
-#start sound
-play_sfx "StartSnd"
+    song_name=$(basename "$song_path")
 
-#LINE 1: volume setting
-#LINE 2: sfx enable setting
-function save_settings {
-    if [[ ! -e saves/settings.txt ]]; then
-        mkdir saves
-        touch saves/settings.txt
-    fi
-    
-    if [[ -e saves/settings.txt ]]; then
-        echo $SONG_VOLUME > saves/settings.txt
-        echo $SFX_ENABLED >> saves/settings.txt
-    fi
+    extra_length=''
+    for ((i=0; i<${#song_name}; i++)); do extra_length+='─'; done
+
+    declare -i width=$(tput cols)
+    declare -i center=$(( $width / 2 ))
+
+    echo -e "$padding"╭───$extra_length────╮
+    echo -e "$padding"│   $song_name"     "       │
+    echo -e "$padding"│   $extra_length"   > "       │
+    echo -e "$padding"╰───$extra_length────╯
+
+    echo $! > $PID_SAVE
 }
 
+#pause_music () {
+#    if [[ ! -e $PID_SAVE ]]; then error_msg "Nothing currently playing."; fi  
 
-menu_display="
-\e[34m^________________\e[36mBUMP\e[34m_______________^
-\e[34m|                                   
-\e[34m| \e[0m~Time: '$TIME'                    
-\e[34m| \e[0m~Version: '$VERSION'              
-\e[34m| \e[0m~By: '$CREATOR'                   
-\e[34m|                                   
-\e[34m|         \e[36m~ [1] Play Single Song    
-\e[34m|         \e[36m~ [2] Play Playlist       
-\e[34m|         \e[36m~ [3] Settings            
-\e[34m|         \e[36m~ [4] Exit                
-\e[34m\___________________________________/\e[0m
-"
+#    SONG_PID=$(cat $PID_SAVE)
+#    echo $SONG_PID
+#    kill -TSTP $SONG_PID
 
-#main loop
-#while true; do
-clear
-echo -e "$menu_display"
+    #if [[ ! -e $PAUSE_SAVE ]]; then
+    #    echo create file
+    #    PAUSED=true
+    #    kill -20 $SONG_PID
+    #    echo $PAUSED > $PAUSE_SAVE
+    #else
+    #    pause_read=$(cat $PAUSE_SAVE)
+    #    if $pause_read; then
+    #        PAUSED=false
+    #        echo $PAUSED
+    #        echo $SONG_PID
+    #        kill -20 $SONG_PID
+    #        echo $PAUSED > $PAUSE_SAVE
+    #    else
+    #        PAUSED=true
+    #        kill -18 $SONG_PID
+    #        echo $PAUSED > $PAUSE_SAVE
+    #    fi 
+    #fi
+#}
 
-read -e -p "Select an option: " option
-declare -i option=$option
 
-case $option in
-    1)menus/single_song.sh;;
-    2)menus/playlist.sh;;
-    3)menus/settings.sh;;
-    4)
-        play_sfx "sfx/CloseSnd"
-        save_settings
-        echo "Closing bump..."
+error_msg () {
+    message=$1
 
-        kill $procces_id
-    ;;
-esac
+    echo Bump: "$message"
+    exit 1
+}
 
-#done
+error_msg_no_exit () {
+    message=$1
+
+    echo Bump: "$message"
+}
+
+
+#play playlist l
+#remove song from playlist r
+#using multiple -p flags makes temp playlist
+#add song to playlist a
+#volume v
+#save json info on playlists in music folder
+
+while getopts 'hp:v:' flag; do
+    case "${flag}" in
+        #help
+        h)print_help true;;
+
+        #play single song 
+        p)
+            PLAY_LIST+=("${OPTARG}")
+        ;;
+
+        #stop played music
+        #k
+        #    if [[ -e $PID_SAVE ]]; then
+        #        SONG_PID=$(cat $PID_SAVE
+        #        #echo $SONG_PID
+        #        kill -15 $SONG_PID
+        #        rm $PID_SAVE
+        #        if [[ -e $PAUSE_SAVE ]]; then rm $PAUSE_SAVE; fi
+        #    else
+        #        error_msg "Nothing currently playing."
+        #    fi
+        #;;
+
+        #m
+        #    pause_music
+        #;;
+
+        #volume setting
+        v)
+            if [[ ! ${OPTARG} =~ ^[0-9]+$ ]]; then error_msg "${OPTARG} is not a number"; fi
+            declare -i inp="${OPTARG}"
+
+            SONG_VOLUME=$inp
+        ;;
+
+        #used inccorect help
+        *)print_help false;;
+    esac
+
+    has_args=true
+done
+
+echo "${PLAY_LIST[@]}"
+for song_path in "${PLAY_LIST[@]}"; do
+    if play_single "$song_path"; then
+        wait $SONG_PID
+    fi
+done
