@@ -203,7 +203,7 @@ add_to_playlist () {
     song_path=$1
     song_str=$song_path
 
-    if [[ ${song_path:0:1} != "/" ]]; song_path=$(pwd)/$song_path; fi
+    if [[ "${song_path:0:1}" != "/" ]]; then song_path=$(pwd)/$song_path; fi
     playlist=$2
 
     found=false
